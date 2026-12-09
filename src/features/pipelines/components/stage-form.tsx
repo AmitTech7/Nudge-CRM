@@ -9,9 +9,11 @@ import { OptionSelect } from "@/components/shared/option-select";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Input } from "@/components/ui/input";
 import { formBehavior } from "@/lib/forms";
+import { useWords } from "@/components/shared/words-provider";
 import { createStage, updateStage } from "../actions";
 import { emptyStage, stageKinds, stageSchema, type StageInput, type StageKind } from "../schemas";
 import { StageColorPicker } from "./stage-color-picker";
+import { useRegionAction } from "@/components/shared/pending/pending-region";
 
 export function StageForm({
   stageId,
@@ -30,8 +32,11 @@ export function StageForm({
     formState: { errors, isSubmitting },
   } = useForm<StageInput>({ resolver: zodResolver(stageSchema), ...formBehavior, defaultValues });
 
+  const w = useWords();
+  const run = useRegionAction();
   const onSubmit = async (values: StageInput) => {
-    const result = stageId ? await updateStage(stageId, values) : await createStage(values);
+    // Saving refreshes the section this form belongs to (it shows its skeleton meanwhile).
+    const result = await run(async () => (stageId ? await updateStage(stageId, values) : await createStage(values)));
     for (const [name, msgs] of Object.entries(result.fieldErrors ?? {})) {
       if (msgs?.[0]) setError(name as keyof StageInput, { message: msgs[0] });
     }
@@ -41,7 +46,7 @@ export function StageForm({
   };
 
   const kind = useWatch({ control, name: "kind" });
-  const kindHint = stageKinds.find((k) => k.value === kind)?.hint;
+  const kindHint = stageKinds.find((k) => k.value === kind)?.hint(w.deal);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4">

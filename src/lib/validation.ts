@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { capitalise, type Term } from "@/lib/labels";
 
 /** Optional free text: "" allowed in the form; actions store it as null. */
 export const optionalText = (max: number) =>
@@ -48,14 +49,14 @@ type DbError = { code?: string; message?: string } | null;
  * `<table>_org_email_key` / `<table>_org_phone_key`) becomes a field error so the
  * form highlights the exact input.
  */
-export function dbErrorToResult(error: DbError, noun: "company" | "contact", fallback: string) {
+export function dbErrorToResult(error: DbError, noun: Term, fallback: string) {
   if (error?.code === "23505") {
     const msg = error.message ?? "";
     if (msg.includes("_org_email_key")) {
-      return { ok: false as const, message: `This email is already used by another ${noun}.`, fieldErrors: { email: [`A ${noun} with this email already exists`] } };
+      return { ok: false as const, message: `This email is already used by another ${noun.oneLower}.`, fieldErrors: { email: [`${capitalise(noun.aOne)} with this email already exists`] } };
     }
     if (msg.includes("_org_phone_key")) {
-      return { ok: false as const, message: `This phone number is already used by another ${noun}.`, fieldErrors: { phone: [`A ${noun} with this phone number already exists`] } };
+      return { ok: false as const, message: `This phone number is already used by another ${noun.oneLower}.`, fieldErrors: { phone: [`${capitalise(noun.aOne)} with this phone number already exists`] } };
     }
   }
   return { ok: false as const, message: friendlyDbError(error, fallback) };

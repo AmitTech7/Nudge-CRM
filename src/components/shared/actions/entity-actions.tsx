@@ -6,6 +6,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useRegionAction } from "@/components/shared/pending/pending-region";
 import { FormSheet } from "@/components/shared/form-sheet";
 import { Button } from "@/components/ui/button";
 import type { Permissions } from "@/lib/permissions";
@@ -46,13 +47,14 @@ export function EntityActions({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const { canEdit, canDelete } = permissions;
+  const run = useRegionAction();
 
   if (!canEdit && !canDelete && !extra) {
     return variant === "icons" ? <span className="text-muted-foreground" aria-label="No actions available">—</span> : null;
   }
 
   const confirmDelete = async () => {
-    const result = await onDelete();
+    const result = await run(onDelete);
     if (!result.ok) return void toast.error(result.message);
     toast.success(result.message);
     setDeleteOpen(false);

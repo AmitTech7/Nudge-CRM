@@ -9,6 +9,7 @@ import { getUserToday } from "@/lib/user-today";
 import { emptyToNull, friendlyDbError, idSchema } from "@/lib/validation";
 import { getOrgContext } from "@/features/organizations/queries";
 import type { ActionResult } from "@/types";
+import type { Words } from "@/lib/labels";
 import { taskSchema, type TaskInput } from "./schemas";
 
 const INVALID = "Please fix the highlighted fields.";
@@ -30,11 +31,11 @@ const toRow = (t: TaskInput) => ({
 // Tasks show up in the sidebar badge, dashboard, /tasks, deal/contact pages and board cards.
 const revalidateTasks = () => revalidatePath("/", "layout");
 
-function taskDbError(error: { code?: string; message?: string }, fallback: string): ActionResult<never> {
+function taskDbError(error: { code?: string; message?: string }, fallback: string, w: Words): ActionResult<never> {
   if (error.code === "23503") {
     const msg = error.message ?? "";
-    if (msg.includes("deal")) return { ok: false, message: INVALID, fieldErrors: { dealId: ["That deal no longer exists"] } };
-    return { ok: false, message: INVALID, fieldErrors: { contactId: ["That contact no longer exists"] } };
+    if (msg.includes("deal")) return { ok: false, message: INVALID, fieldErrors: { dealId: [`That ${w.deal.oneLower} no longer exists`] } };
+    return { ok: false, message: INVALID, fieldErrors: { contactId: [`That ${w.contact.oneLower} no longer exists`] } };
   }
   if (error.code === "42501") return { ok: false, message: INVALID, fieldErrors: { assigneeId: ["Choose someone from your team"] } };
   return { ok: false, message: friendlyDbError(error, fallback) };
@@ -54,7 +55,7 @@ export async function createTask(input: unknown): Promise<ActionResult<{ id: str
     .insert({ ...toRow(parsed.data), organization_id: ctx.organizationId })
     .select("id")
     .single();
-  if (error) return taskDbError(error, "Couldn't save the task. Try again.");
+  if (error) return taskDbError(error, "Couldn't save the task. Try again.", ctx.words);
 
   revalidateTasks();
   return { ok: true, message: "Task added", data: { id: data.id } };
@@ -77,7 +78,7 @@ export async function updateTask(id: unknown, input: unknown): Promise<ActionRes
     .eq("id", taskId.data)
     .eq("organization_id", ctx.organizationId)
     .select("id");
-  if (error) return taskDbError(error, "Couldn't save the task. Try again.");
+  if (error) return taskDbError(error, "Couldn't save the task. Try again.", ctx.words);
   if (!data.length) return { ok: false, message: NOT_FOUND };
 
   revalidateTasks();
@@ -103,7 +104,7 @@ export async function completeTask(id: unknown, done: unknown): Promise<ActionRe
     .select("id");
   if (error) {
     // Re-opening an automatic follow-up while the deal already has a newer one.
-    if (error.code === "23505") return { ok: false, message: "This deal already has an open follow-up." };
+    if (error.code === "23505") return { ok: false, message: `This ${ctx.words.deal.oneLower} already has an open follow-up.` };
     return { ok: false, message: friendlyDbError(error, "Couldn't update the task. Try again.") };
   }
   if (!data.length) return { ok: false, message: NOT_FOUND };

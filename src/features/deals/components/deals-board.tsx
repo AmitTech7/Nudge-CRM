@@ -20,7 +20,9 @@ import type { Stage } from "@/features/pipelines/schemas";
 import { stageBorderClass, stageDotClass } from "@/features/pipelines/stage-colors";
 import { moveDeal } from "../actions";
 import type { Deal } from "../queries";
+import type { CustomField } from "@/features/custom-fields/schemas";
 import { DealCard } from "./deal-card";
+import { useWords } from "@/components/shared/words-provider";
 
 type Move = { id: string; stageId: string };
 
@@ -36,6 +38,7 @@ export function DealsBoard({
   today,
   followUps,
   canMove,
+  cardField,
 }: {
   stages: Stage[];
   deals: Deal[];
@@ -46,6 +49,8 @@ export function DealsBoard({
   followUps: Record<string, string>;
   /** Permission to change a deal's stage; without it the board is read-only. */
   canMove: boolean;
+  /** First custom field marked "Show in list": shown on each card. */
+  cardField?: CustomField;
 }) {
   const [optimisticDeals, applyMove] = useOptimistic(deals, (state: Deal[], move: Move) =>
     state.map((d) => (d.id === move.id ? { ...d, stage_id: move.stageId } : d))
@@ -104,6 +109,7 @@ export function DealsBoard({
                     currency={currency}
                     today={today}
                     followUp={followUps[deal.id]}
+                    cardField={cardField}
                     onMove={canMove ? (stageId) => move(deal.id, stageId) : undefined}
                   />
                 </DraggableCard>
@@ -123,6 +129,7 @@ export function DealsBoard({
             currency={currency}
             today={today}
             followUp={followUps[activeDeal.id]}
+            cardField={cardField}
           />
         ) : null}
       </DragOverlay>
@@ -142,10 +149,11 @@ function BoardColumn({
   children: React.ReactNode;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
+  const w = useWords();
   return (
     <section
       ref={setNodeRef}
-      aria-label={`${stage.name}: ${count} ${count === 1 ? "deal" : "deals"}, ${total}`}
+      aria-label={`${stage.name}: ${count} ${count === 1 ? w.deal.oneLower : w.deal.manyLower}, ${total}`}
       className={cn(
         "flex max-h-[calc(100svh-15rem)] min-h-64 w-72 shrink-0 snap-start flex-col rounded-xl border border-t-4 bg-muted/40 transition-colors",
         stageBorderClass[stage.color],
@@ -164,7 +172,7 @@ function BoardColumn({
         {children}
         {count === 0 ? (
           <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
-            Drop deals here
+            Drop {w.deal.manyLower} here
           </p>
         ) : null}
       </div>

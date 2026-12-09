@@ -4,7 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 
-const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/contacts", "/companies", "/settings"];
+const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/contacts", "/companies", "/deals", "/tasks", "/calendar", "/quotes", "/documents", "/settings"];
 // Signed-in users are sent to the dashboard from these. (/reset-password is NOT here:
 // the user is signed in with a recovery session while setting a new password.)
 const AUTH_PAGES = ["/login", "/register", "/forgot-password"];

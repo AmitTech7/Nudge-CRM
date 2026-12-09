@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/shared/pending/pending-link";
 import { SearchInput } from "@/components/shared/search-input";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -19,9 +19,9 @@ export function ListToolbar({
       <SearchInput placeholder={searchPlaceholder} />
       {filters}
       {clearHref ? (
-        <Link href={clearHref} className={buttonVariants({ variant: "ghost", size: "lg" })}>
+        <PendingLink href={clearHref} className={buttonVariants({ variant: "ghost", size: "lg" })}>
           Clear filters
-        </Link>
+        </PendingLink>
       ) : null}
     </div>
   );

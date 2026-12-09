@@ -4,7 +4,7 @@ import { toStageColor, toStageKind } from "@/features/pipelines/schemas";
 import type { Option } from "@/components/shared/option-select";
 
 const DEAL_COLUMNS =
-  "id, title, value, expected_close_date, closed_at, notes, owner_id, stage_id, contact_id, company_id, created_at, updated_at, contact:contacts(id, full_name), company:companies(id, name), stage:stages(id, name, color, kind)";
+  "id, title, value, expected_close_date, balance_due_on, closed_at, notes, owner_id, stage_id, contact_id, company_id, custom_data, created_at, updated_at, contact:contacts(id, full_name), company:companies(id, name), stage:stages(id, name, color, kind)";
 
 /** Board/list size cap; the board shows a hint when it's reached. */
 export const BOARD_LIMIT = 500;

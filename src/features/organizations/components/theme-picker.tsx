@@ -22,6 +22,7 @@ import {
 } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import { updateThemeAction } from "../actions";
+import { useWords } from "@/components/shared/words-provider";
 
 /**
  * Pick a workspace theme: 8 presets or a custom brand colour, with a live preview.
@@ -190,6 +191,7 @@ function Swatch({
 
 /** Mini app shell rendered with the chosen colours (light or dark). */
 function ThemePreview({ preset, color }: { preset: ThemeInput["preset"]; color: string | null }) {
+  const w = useWords();
   const [dark, setDark] = useState(false);
   const theme = resolveTheme(preset, color);
 
@@ -213,14 +215,14 @@ function ThemePreview({ preset, color }: { preset: ThemeInput["preset"]; color: 
       >
         <div className="flex">
           <div className="w-28 space-y-1 border-r bg-muted/40 p-2 text-xs">
-            <div className="rounded-md bg-primary/10 px-2 py-1.5 font-medium text-primary">Contacts</div>
-            <div className="px-2 py-1.5 text-muted-foreground">Companies</div>
+            <div className="rounded-md bg-primary/10 px-2 py-1.5 font-medium text-primary">{w.contact.many}</div>
+            <div className="px-2 py-1.5 text-muted-foreground">{w.company.many}</div>
             <div className="px-2 py-1.5 text-muted-foreground">Settings</div>
           </div>
           <div className="flex-1 space-y-3 p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold">Contacts</span>
-              <span className="rounded-md bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground">+ Add contact</span>
+              <span className="text-sm font-semibold">{w.contact.many}</span>
+              <span className="rounded-md bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground">+ Add {w.contact.oneLower}</span>
             </div>
             <div className="flex items-center gap-2 rounded-lg border p-2 text-xs">
               <span className="grid size-6 place-items-center rounded-full bg-primary/10 text-primary">

@@ -1,7 +1,7 @@
 "use client";
 
-import { useTransition } from "react";
 import { toast } from "sonner";
+import { usePendingRegion } from "@/components/shared/pending/pending-region";
 import type { Stage } from "@/features/pipelines/schemas";
 import { moveDeal } from "../actions";
 import { MoveToMenu } from "./move-to-menu";
@@ -13,7 +13,7 @@ export function DealStageMenu({ dealId, dealTitle, currentStageId, stages }: {
   currentStageId: string;
   stages: Stage[];
 }) {
-  const [pending, startTransition] = useTransition();
+  const { isPending: pending, startTransition } = usePendingRegion();
   const onMove = (stageId: string) =>
     startTransition(async () => {
       const result = await moveDeal(dealId, stageId);

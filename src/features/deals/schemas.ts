@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { idSchema, optionalText } from "@/lib/validation";
+import { customValuesSchema } from "@/features/custom-fields/schemas";
 
 /** Picker value: "" until chosen, then a uuid. */
 const requiredId = (message: string) => z.string().min(1, { error: message }).pipe(idSchema);
 
 export const dealSchema = z.object({
-  title: z.string().trim().min(1, { error: "Give the deal a name" }).max(120, { error: "Keep it under 120 characters" }),
-  contactId: requiredId("Choose a contact"),
+  title: z.string().trim().min(1, { error: "Give it a name" }).max(120, { error: "Keep it under 120 characters" }),
+  contactId: requiredId("Choose who it's for"),
   companyId: idSchema.nullable(),
   stageId: requiredId("Choose a stage"),
   /** Kept as text in the form; "" = no value. Stored as numeric(14,2). */
@@ -24,6 +25,8 @@ export const dealSchema = z.object({
     }),
   ownerId: idSchema.nullable(),
   notes: optionalText(2000),
+  /** Custom field values (checked against the workspace's fields in the form and the action). */
+  custom: customValuesSchema.optional(),
 });
 
 export type DealInput = z.infer<typeof dealSchema>;

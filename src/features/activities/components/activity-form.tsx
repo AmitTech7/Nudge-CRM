@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { addActivity, updateActivity } from "../actions";
 import { activitySchema, emptyActivity, manualTypeInfo, manualTypes, type ActivityInput, type ActivityLink } from "../schemas";
 import { activityIcon } from "./activity-icons";
+import { useRegionAction } from "@/components/shared/pending/pending-region";
+import { useWords } from "@/components/shared/words-provider";
 
 /** datetime-local value (browser's zone) → ISO timestamp; "" stays "" (= now). */
 const toIso = (local: string) => (local ? new Date(local).toISOString() : "");
@@ -47,6 +49,7 @@ export function ActivityForm({
     formState: { errors, isSubmitting },
   } = useForm<ActivityInput>({ resolver: zodResolver(activitySchema), ...formBehavior, defaultValues });
 
+  const w = useWords();
   const type = useWatch({ control, name: "type" });
   const info = manualTypeInfo(type);
   const editing = Boolean(activityId);
@@ -54,9 +57,11 @@ export function ActivityForm({
   const ids = { body: `activity-body${suffix}`, when: `activity-when${suffix}`, deal: `activity-deal${suffix}` };
   const pickDeal = Boolean(dealOptions?.length);
 
+  const run = useRegionAction();
   const onSubmit = async (values: ActivityInput) => {
     const payload = { ...values, occurredAt: toIso(values.occurredAt), ...(pickDeal ? {} : { dealId: undefined }) };
-    const result = activityId ? await updateActivity(activityId, payload) : await addActivity(link, payload);
+    // Saving refreshes the section this form belongs to (it shows its skeleton meanwhile).
+    const result = await run(async () => (activityId ? await updateActivity(activityId, payload) : await addActivity(link, payload)));
     for (const [name, msgs] of Object.entries(result.fieldErrors ?? {})) {
       if (msgs?.[0]) setError(name as keyof ActivityInput, { message: msgs[0] });
     }
@@ -107,7 +112,7 @@ export function ActivityForm({
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         {pickDeal && dealOptions ? (
-          <Field id={ids.deal} label="About which deal?" error={errors.dealId?.message}>
+          <Field id={ids.deal} label={`About which ${w.deal.oneLower}?`} error={errors.dealId?.message}>
             <div className="sm:w-64">
               <Controller
                 control={control}
@@ -119,8 +124,8 @@ export function ActivityForm({
                     onChange={(v) => field.onChange(v ?? "")}
                     onBlur={field.onBlur}
                     options={dealOptions}
-                    noneLabel="General (no deal)"
-                    placeholder="General (no deal)"
+                    noneLabel={`General (no ${w.deal.oneLower})`}
+                    placeholder={`General (no ${w.deal.oneLower})`}
                     invalid={!!errors.dealId}
                     describedBy={errors.dealId ? `${ids.deal}-error` : undefined}
                   />

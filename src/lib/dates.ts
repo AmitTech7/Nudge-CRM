@@ -83,3 +83,59 @@ export function relativeDay(isoDate: string, today: string) {
   if (isoDate === addDays(today, -1)) return "Yesterday";
   return formatDay(isoDate, { short: isoDate.slice(0, 4) === today.slice(0, 4) });
 }
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** Is this a real YYYY-MM-DD date? */
+export function isIsoDate(v: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+/** 0 = Monday … 6 = Sunday. */
+export function weekdayIndex(isoDate: string) {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+}
+
+/** "Mon", "Tue" … */
+export function weekdayShort(isoDate: string) {
+  return WEEKDAYS[(weekdayIndex(isoDate) + 1) % 7];
+}
+
+/** The Monday of the week containing `isoDate`. */
+export function startOfWeek(isoDate: string) {
+  return addDays(isoDate, -weekdayIndex(isoDate));
+}
+
+/** "2026-12-17" → "2026-12-01". */
+export function startOfMonth(isoDate: string) {
+  return `${isoDate.slice(0, 7)}-01`;
+}
+
+/** First day of the month `n` months away. */
+export function addMonths(isoDate: string, n: number) {
+  const [y, m] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10);
+}
+
+/** "December 2026". */
+export function formatMonth(isoDate: string) {
+  const [y, m] = isoDate.split("-").map(Number);
+  return `${MONTHS_LONG[m - 1]} ${y}`;
+}
+
+/** "7 – 13 Dec 2026" (or across months: "28 Dec – 3 Jan 2027"). */
+export function formatWeekRange(monday: string) {
+  const sunday = addDays(monday, 6);
+  const sameMonth = monday.slice(0, 7) === sunday.slice(0, 7);
+  return sameMonth ? `${Number(monday.slice(8))} – ${formatDay(sunday)}` : `${formatDay(monday, { short: true })} – ${formatDay(sunday)}`;
+}
+
+/** "10:00 AM – 11:30 AM" for two timestamps in the user's time zone. */
+export function formatTimeRange(startIso: string, endIso: string, timeZone: string | undefined) {
+  return `${formatTime(zonedParts(startIso, timeZone).time)} – ${formatTime(zonedParts(endIso, timeZone).time)}`;
+}

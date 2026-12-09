@@ -1,14 +1,15 @@
 import { z } from "zod";
+import type { Term } from "@/lib/labels";
 
 /** Must match the `stages.color` check constraint. */
 export const stageColors = ["slate", "blue", "violet", "pink", "orange", "amber", "green", "teal", "red"] as const;
 export type StageColor = (typeof stageColors)[number];
 
-/** Must match the `stages.kind` check constraint. */
+/** Must match the `stages.kind` check constraint. `hint` takes the workspace's word for deals. */
 export const stageKinds = [
-  { value: "open", label: "In progress", hint: "Deals here are still being worked on." },
-  { value: "won", label: "Won", hint: "Deals here count as won and get a close date." },
-  { value: "lost", label: "Lost", hint: "Deals here count as lost and get a close date." },
+  { value: "open", label: "In progress", hint: (deal: Term) => `${deal.many} here are still being worked on.` },
+  { value: "won", label: "Won", hint: (deal: Term) => `${deal.many} here count as won and get a close date.` },
+  { value: "lost", label: "Lost", hint: (deal: Term) => `${deal.many} here count as lost and get a close date.` },
 ] as const;
 export type StageKind = (typeof stageKinds)[number]["value"];
 

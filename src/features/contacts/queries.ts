@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { pageRange, sanitizeSearch, toPageResult, type ListParams, type PageResult } from "@/lib/list-params";
 
 const CONTACT_COLUMNS =
-  "id, first_name, last_name, full_name, email, phone, source, tags, owner_id, company_id, created_at, company:companies(id, name)";
+  "id, first_name, last_name, full_name, email, phone, source, tags, owner_id, company_id, custom_data, created_at, company:companies(id, name)";
 
 export async function listContacts(organizationId: string, { q, tag, page }: ListParams) {
   const supabase = await createClient();

@@ -1,7 +1,8 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic } from "react";
 import { toast } from "sonner";
+import { usePendingRegion } from "@/components/shared/pending/pending-region";
 import { Checkbox } from "@/components/ui/checkbox";
 import { completeTask } from "../actions";
 
@@ -13,7 +14,8 @@ export function CompleteToggle({ taskId, title, done, disabled = false }: {
   disabled?: boolean;
 }) {
   const [checked, setChecked] = useOptimistic(done);
-  const [, startTransition] = useTransition();
+  // The surrounding section shows its skeleton until the list has refreshed.
+  const { startTransition } = usePendingRegion();
 
   const set = (next: boolean) =>
     startTransition(async () => {

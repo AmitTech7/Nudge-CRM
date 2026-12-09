@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Search } from "lucide-react";
+import { usePendingRegion } from "@/components/shared/pending/pending-region";
 import { Input } from "@/components/ui/input";
 
 /** Debounced search box that keeps its value in the `?q=` URL param. Needs a <Suspense> parent. */
@@ -12,7 +13,8 @@ export function SearchInput({ placeholder }: { placeholder: string }) {
   const searchParams = useSearchParams();
   const urlValue = searchParams.get("q") ?? "";
   const [value, setValue] = useState(urlValue);
-  const [pending, startTransition] = useTransition();
+  // Runs in the surrounding section's transition, so the results show their skeleton meanwhile.
+  const { isPending: pending, startTransition } = usePendingRegion();
 
   useEffect(() => {
     if (value.trim() === urlValue) return;
@@ -25,7 +27,7 @@ export function SearchInput({ placeholder }: { placeholder: string }) {
       startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname));
     }, 300);
     return () => clearTimeout(timer);
-  }, [value, urlValue, pathname, router, searchParams]);
+  }, [value, urlValue, pathname, router, searchParams, startTransition]);
 
   return (
     <div className="relative w-full sm:max-w-xs">

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/shared/pending/pending-link";
 import type { Option } from "@/components/shared/option-select";
 import { cn } from "@/lib/utils";
 import { dealFilterParam, type DealFilter } from "../schemas";
@@ -40,7 +40,7 @@ export function TimelineDealFilter({
       {chips.map((c) => {
         const selected = (dealFilterParam(c.filter) ?? "all") === active;
         return (
-          <Link
+          <PendingLink
             key={c.key}
             href={href(c.filter)}
             scroll={false}
@@ -52,7 +52,7 @@ export function TimelineDealFilter({
             )}
           >
             <span className="truncate">{c.label}</span>
-          </Link>
+          </PendingLink>
         );
       })}
     </nav>

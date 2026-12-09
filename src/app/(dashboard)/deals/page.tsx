@@ -7,20 +7,24 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { ListToolbar } from "@/components/shared/list-toolbar";
 import { buttonVariants } from "@/components/ui/button";
+import { ExportButton } from "@/components/shared/export-button";
 import { AddDealButton } from "@/features/deals/components/deal-actions";
-import { BoardSkeleton } from "@/features/deals/components/board-skeleton";
+import { BoardColumnsSkeleton, BoardSkeleton } from "@/features/deals/components/board-skeleton";
 import { DealsBoard } from "@/features/deals/components/deals-board";
 import { OwnerFilter } from "@/components/shared/owner-filter";
 import { loadDealFormOptions } from "@/features/deals/options";
 import { BOARD_LIMIT, listBoardDeals, parseBoardFilters } from "@/features/deals/queries";
-import { requireOrganization } from "@/features/organizations/queries";
+import { getWords, requireOrganization } from "@/features/organizations/queries";
 import { getDefaultPipeline } from "@/features/pipelines/queries";
 import { formatMoney } from "@/lib/currencies";
 import { nextFollowUps } from "@/features/tasks/queries";
 import { can, permissionsFor } from "@/lib/permissions";
 import { getUserToday } from "@/lib/user-today";
+import { PendingContent, PendingRegion } from "@/components/shared/pending/pending-region";
 
-export const metadata: Metadata = { title: "Deals" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getWords()).deal.many };
+}
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -34,17 +38,17 @@ export default function DealsPage({ searchParams }: { searchParams: SearchParams
 
 async function Deals({ searchParams }: { searchParams: SearchParams }) {
   const filters = parseBoardFilters(await searchParams);
-  const [{ organization, role }, today] = await Promise.all([requireOrganization(), getUserToday()]);
+  const [{ organization, role }, today, w] = await Promise.all([requireOrganization(), getUserToday(), getWords()]);
   const pipeline = await getDefaultPipeline(organization.id);
 
   if (!pipeline || pipeline.stages.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Deals" />
+        <PageHeader title={w.deal.many} />
         <EmptyState
           icon={Workflow}
           title="Your pipeline has no stages"
-          description={can(role, "update", "pipeline") ? "Add stages in Settings to start tracking deals." : "Ask an admin to set up the pipeline stages in Settings."}
+          description={can(role, "update", "pipeline") ? `Add stages in Settings to start tracking ${w.deal.manyLower}.` : "Ask an admin to set up the pipeline stages in Settings."}
           action={<Link href="/settings" className={buttonVariants({ variant: "outline", size: "lg" })}>Open settings</Link>}
         />
       </div>
@@ -64,57 +68,67 @@ async function Deals({ searchParams }: { searchParams: SearchParams }) {
   const canCreate = permissionsFor(role, "deals").canCreate;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Deals"
-        description={
-          deals.length
-            ? `${formatMoney(openValue, currency)} in open deals${filtered ? " (filtered)" : ""}. Drag a card or use its menu to change its stage.`
-            : "Every opportunity, from first contact to closed."
-        }
-        action={hasContacts && canCreate ? <AddDealButton options={options} /> : null}
-      />
+    <PendingRegion>
+      <div className="space-y-6">
+        <PageHeader
+          title={w.deal.many}
+          description={
+            deals.length
+              ? `${formatMoney(openValue, currency)} in open ${w.deal.manyLower}${filtered ? " (filtered)" : ""}. Drag a card or use its menu to change its stage.`
+              : "Every opportunity, from first contact to closed."
+          }
+          action={
+            <>
+              {role === "admin" && deals.length > 0 ? <ExportButton pathname="/deals" params={{ q: filters.q, owner: filters.owner }} /> : null}
+              {hasContacts && canCreate ? <AddDealButton options={options} /> : null}
+            </>
+          }
+        />
 
-      {!hasContacts ? (
-        <EmptyState
-          icon={Users}
-          title="Add a contact first"
-          description="Every deal belongs to a contact. Add the person you're working with, then create their deal."
-          action={<Link href="/contacts" className={buttonVariants({ size: "lg" })}>Go to contacts</Link>}
-        />
-      ) : deals.length === 0 && !filtered ? (
-        <EmptyState
-          icon={Handshake}
-          title="No deals yet"
-          description="Add your first deal to see it on the board and move it through your stages."
-          action={canCreate ? <AddDealButton options={options} label="Add your first deal" /> : undefined}
-        />
-      ) : (
-        <>
-          <ListToolbar
-            searchPlaceholder="Search deals"
-            filters={<OwnerFilter options={options.owners} />}
-            clearHref={filtered ? "/deals" : null}
+        {!hasContacts ? (
+          <EmptyState
+            icon={Users}
+            title={`Add ${w.contact.aOne} first`}
+            description={`Every ${w.deal.oneLower} belongs to ${w.contact.aOne}. Add the person you're working with, then create their ${w.deal.oneLower}.`}
+            action={<Link href="/contacts" className={buttonVariants({ size: "lg" })}>Go to {w.contact.manyLower}</Link>}
           />
-          {filtered && deals.length === 0 ? (
-            <p role="status" className="text-sm text-muted-foreground">No deals match these filters.</p>
-          ) : null}
-          {deals.length >= BOARD_LIMIT ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Showing the {BOARD_LIMIT} most recently updated deals. Search or filter by owner to find others.
-            </p>
-          ) : null}
-          <DealsBoard
-            stages={pipeline.stages}
-            deals={deals}
-            currency={currency}
-            owners={Object.fromEntries(options.owners.map((o) => [o.value, o.label]))}
-            today={today}
-            followUps={followUps}
-            canMove={can(role, "update", "deals")}
+        ) : deals.length === 0 && !filtered ? (
+          <EmptyState
+            icon={Handshake}
+            title={`No ${w.deal.manyLower} yet`}
+            description={`Add your first ${w.deal.oneLower} to see it on the board and move it through your stages.`}
+            action={canCreate ? <AddDealButton options={options} label={`Add your first ${w.deal.oneLower}`} /> : undefined}
           />
-        </>
-      )}
-    </div>
+        ) : (
+          <>
+            <ListToolbar
+              searchPlaceholder={`Search ${w.deal.manyLower}`}
+              filters={<OwnerFilter options={options.owners} />}
+              clearHref={filtered ? "/deals" : null}
+            />
+            {filtered && deals.length === 0 ? (
+              <p role="status" className="text-sm text-muted-foreground">No {w.deal.manyLower} match these filters.</p>
+            ) : null}
+            {deals.length >= BOARD_LIMIT ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Showing the {BOARD_LIMIT} most recently updated {w.deal.manyLower}. Search or filter by owner to find others.
+              </p>
+            ) : null}
+            <PendingContent fallback={<BoardColumnsSkeleton />}>
+              <DealsBoard
+                stages={pipeline.stages}
+                deals={deals}
+                currency={currency}
+                owners={Object.fromEntries(options.owners.map((o) => [o.value, o.label]))}
+                today={today}
+                followUps={followUps}
+                canMove={can(role, "update", "deals")}
+                cardField={options.customFields.find((f) => f.showInList)}
+              />
+            </PendingContent>
+          </>
+        )}
+      </div>
+    </PendingRegion>
   );
 }

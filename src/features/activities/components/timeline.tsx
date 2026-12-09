@@ -9,6 +9,10 @@ import type { Activity } from "../queries";
 import { isManualType, manualTypeInfo, type ManualType } from "../schemas";
 import { ActivityActions } from "./activity-actions";
 import { activityIcon } from "./activity-icons";
+import { formatMoney } from "@/lib/currencies";
+import { paymentMethodLabel } from "@/features/payments/schemas";
+import { quoteNumber } from "@/features/quotes/schemas";
+import type { Words } from "@/lib/labels";
 
 export type TimelineViewer = {
   userId: string;
@@ -16,13 +20,41 @@ export type TimelineViewer = {
   /** The viewer's IANA time zone and today's date in it. */
   timeZone: string | undefined;
   today: string;
+  /** Workspace currency, for quote and payment entries. */
+  currency: string;
 };
 
 /** Sentence for an automatic entry, from the names snapshotted when it happened. */
-function systemText(a: Activity) {
+function systemText(a: Activity, viewer: TimelineViewer, w: Words) {
   const m = a.meta;
-  const deal = m.dealTitle ? `“${m.dealTitle}”` : "Deal";
+  const deal = m.dealTitle ? `“${m.dealTitle}”` : w.deal.one;
+  const booking = m.bookingTitle ? `“${m.bookingTitle}”` : "Booking";
+  const at = (iso: string | undefined) => (iso ? formatMoment(iso, viewer.timeZone, viewer.today) : "a new time");
+  const quote = m.quoteNumber ? quoteNumber(m.quoteNumber) : "Quote";
+  const amount = m.amount == null ? "" : ` (${formatMoney(m.amount, viewer.currency)})`;
   switch (a.type) {
+    case "quote_sent":
+      return `${quote} sent${m.quoteTitle ? `: ${m.quoteTitle}` : ""}${amount}`;
+    case "quote_accepted":
+      return `${quote} accepted 🎉${amount}`;
+    case "quote_declined":
+      return `${quote} declined`;
+    case "lead_captured":
+      return m.returning ? `New enquiry from the website form (existing ${w.contact.oneLower})` : "New lead from the website form";
+    case "document_uploaded":
+      return `Uploaded: ${m.documentName ?? "a file"}`;
+    case "payment_received":
+      return `Payment received: ${m.amount == null ? "" : formatMoney(m.amount, viewer.currency)}${m.method ? ` · ${paymentMethodLabel(m.method)}` : ""}`;
+    case "booking_scheduled":
+      return `${booking} booked for ${at(m.startsAt)}`;
+    case "booking_rescheduled":
+      return `${booking} moved to ${at(m.startsAt)}`;
+    case "booking_done":
+      return `${booking} done ✓`;
+    case "booking_cancelled":
+      return `${booking} cancelled`;
+    case "booking_no_show":
+      return `${booking}: no-show`;
     case "deal_created":
       return `${deal} created${m.stage ? ` in ${m.stage}` : ""}`;
     case "stage_changed":
@@ -32,7 +64,7 @@ function systemText(a: Activity) {
     case "task_completed":
       return `Completed: ${m.taskTitle ?? "a task"}`;
     case "deal_deleted":
-      return `Deleted deal ${deal}`;
+      return m.dealTitle ? `Deleted ${w.deal.oneLower} ${deal}` : `Deleted ${w.deal.aOne}`;
     default:
       return "";
   }
@@ -48,9 +80,12 @@ export function Timeline({
   people,
   showDeal,
   dealOptions,
+  words,
 }: {
   rows: Activity[];
   viewer: TimelineViewer;
+  /** The workspace's words, for automatic entries ("Trip created"). */
+  words: Words;
   /** user id → display name. */
   people: Record<string, string>;
   /** On a contact page, tag entries with their deal. */
@@ -64,7 +99,7 @@ export function Timeline({
         const Icon = activityIcon[a.type];
         const manual = isManualType(a.type);
         const isAuthor = a.created_by === viewer.userId;
-        const author = a.created_by ? (isAuthor ? "You" : (people[a.created_by] ?? "Former member")) : "Nudge";
+        const author = a.created_by ? (isAuthor ? "You" : (people[a.created_by] ?? "Former member")) : a.type === "lead_captured" ? "Lead form" : "Nudge";
         const when = formatMoment(a.occurred_at, viewer.timeZone, viewer.today);
         const last = i === rows.length - 1;
         const dealChip =
@@ -87,7 +122,9 @@ export function Timeline({
                 "z-10 grid size-8 shrink-0 place-items-center rounded-full border",
                 manual ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
                 a.type === "stage_changed" && a.meta.kind === "won" && "bg-green-500/10 text-green-600 dark:text-green-400",
-                a.type === "stage_changed" && a.meta.kind === "lost" && "bg-destructive/10 text-destructive"
+                a.type === "stage_changed" && a.meta.kind === "lost" && "bg-destructive/10 text-destructive",
+                a.type === "booking_done" && "bg-green-500/10 text-green-600 dark:text-green-400",
+                a.type === "booking_no_show" && "bg-destructive/10 text-destructive"
               )}
               aria-hidden
             >
@@ -108,8 +145,11 @@ export function Timeline({
             ) : (
               <div className="min-w-0 flex-1 pt-1.5">
                 <p className="text-sm">
-                  <span className={cn(a.type === "stage_changed" && a.meta.kind === "won" && "font-medium")}>{systemText(a)}</span>
+                  <span className={cn(((a.type === "stage_changed" && a.meta.kind === "won") || a.type === "quote_accepted" || a.type === "payment_received" || a.type === "lead_captured") && "font-medium")}>{systemText(a, viewer, words)}</span>
                 </p>
+                {a.type === "lead_captured" && a.body ? (
+                  <p className="mt-1.5 rounded-lg border bg-muted/40 p-2.5 text-sm whitespace-pre-line">{a.body}</p>
+                ) : null}
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                   <span>
                     {author} · <time dateTime={a.occurred_at}>{when}</time>

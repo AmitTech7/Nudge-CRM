@@ -34,7 +34,7 @@ export function TaskTitleCell({ task }: { task: Task }) {
           {task.source === "auto" ? (
             <span
               className="rounded-full bg-primary/10 px-1.5 py-px text-[0.7rem] font-medium text-primary"
-              title="Created automatically when the deal changed stage"
+              title="Created automatically when the stage changed"
             >
               Auto
             </span>

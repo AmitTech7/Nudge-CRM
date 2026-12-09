@@ -119,22 +119,23 @@ Mark each item `[x]` when done.
 - [x] Tasks and reminders
 - [x] Timeline and notes (manual entries linkable to a deal, automatic stage/task/deal entries, deal filter)
 - [x] Workspace branding: theme presets + custom colour (onboarding step 2, Settings → Appearance)
-- [ ] Workspace branding: business logo (private per organization) + profile menu with Settings and Log out
+- [x] Workspace branding: business logo (private per organization) + profile menu with Settings and Log out
 
 Note: Phase 2 uses one default stage set. Industry-specific stages arrive with the industry picker in Phase 5.
 
 ### Phase 3 — Bookings and money
-- [ ] Bookings and calendar
-- [ ] Quotes and payment tracking
-- [ ] Documents and attachments
+- [x] Bookings and calendar
+- [x] Quotes and payment tracking (line items + tax, accepted quote sets deal value, payments + balance / overdue on the deal, /quotes list, print / save as PDF)
+- [x] Documents and attachments (private bucket, contacts / companies / deals, drag-and-drop upload, 10 MB docs + images, signed links, uploader-or-admin delete, timeline entry)
 
 ### Phase 4 — Communication and capture
-- [ ] Message templates with WhatsApp and email links
-- [ ] Lead capture form
-- [ ] CSV import and export
-- [ ] Dashboard with real data
+- [x] Message templates with WhatsApp and email links
+- [x] Lead capture form
+- [x] CSV import and export
+- [x] Dashboard with real data
 
 ### Phase 5 — Industry layer
+- [x] Team: invite members by link (admin), change role, remove member
 - [ ] Custom fields and labels
 - [ ] Industry picker and template configs
 - [ ] Pilot sector module (choose one sector first)

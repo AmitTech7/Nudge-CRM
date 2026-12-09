@@ -3,12 +3,14 @@ import { DataTable, type Column } from "@/components/shared/data-table/data-tabl
 import type { PaginationProps } from "@/components/shared/pagination";
 import { TagBadges } from "@/components/shared/tag-badges";
 import type { Permissions } from "@/lib/permissions";
+import { getWords } from "@/features/organizations/queries";
+import { customFieldColumns } from "@/features/custom-fields/components/custom-field-columns";
 import type { ContactRow } from "../queries";
 import { contactToInput } from "../to-input";
 import { ContactActions } from "./contact-actions";
 import type { ContactFormOptions } from "./contact-form";
 
-export function ContactsTable({
+export async function ContactsTable({
   rows,
   options,
   permissions,
@@ -24,6 +26,7 @@ export function ContactsTable({
   hideCompany?: boolean;
 }) {
   const owners = ownerMap(options.owners);
+  const w = await getWords();
 
   const columns: Column<ContactRow>[] = [
     { id: "name", header: "Name", cell: (c) => <LinkCell href={`/contacts/${c.id}`} label={c.full_name} /> },
@@ -31,24 +34,25 @@ export function ContactsTable({
       ? []
       : [{
           id: "company",
-          header: "Company",
+          header: w.company.one,
           hideBelow: "md",
           cell: (c) => <OptionalLinkCell href={c.company ? `/companies/${c.company.id}` : null} label={c.company?.name} />,
         } satisfies Column<ContactRow>]),
     { id: "contact", header: "Email / phone", hideBelow: "sm", cell: (c) => <ContactInfoCell email={c.email} phone={c.phone} /> },
+    ...customFieldColumns<ContactRow>(options.customFields, options.currency, (c) => c.custom_data),
     { id: "tags", header: "Tags", hideBelow: "lg", cell: (c) => <TagBadges tags={c.tags} filterHref="/contacts" /> },
     { id: "owner", header: "Owner", hideBelow: "lg", cell: (c) => <OwnerCell ownerId={c.owner_id} owners={owners} /> },
   ];
 
   return (
     <DataTable
-      caption="Contacts"
+      caption={w.contact.many}
       columns={columns}
       rows={rows}
       rowKey={(c) => c.id}
       actions={(c) => (
         <ContactActions
-          contact={{ id: c.id, name: c.full_name, values: contactToInput(c) }}
+          contact={{ id: c.id, name: c.full_name, values: contactToInput(c, options.customFields) }}
           options={options}
           permissions={permissions}
         />

@@ -7,6 +7,8 @@ import { formatDay, relativeDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { Stage } from "@/features/pipelines/schemas";
 import type { Deal } from "../queries";
+import { CustomValue } from "@/features/custom-fields/components/custom-value";
+import { storedValue, type CustomField } from "@/features/custom-fields/schemas";
 import { MoveToMenu } from "./move-to-menu";
 
 const initials = (name: string) =>
@@ -20,6 +22,7 @@ export function DealCard({
   currency,
   today,
   followUp,
+  cardField,
   onMove,
   overlay = false,
 }: {
@@ -31,6 +34,8 @@ export function DealCard({
   today: string;
   /** Next open task's due date, if any. */
   followUp?: string;
+  /** A custom field to show on the card (the first one marked "Show in list"). */
+  cardField?: CustomField;
   /** Omit when the user can't move deals (hides the "Move to…" menu). */
   onMove?: (stageId: string) => void;
   /** Rendered in the drag overlay (lifted look, no interactive parts). */
@@ -67,6 +72,15 @@ export function DealCard({
         <p className="flex items-center gap-1.5 truncate text-muted-foreground">
           <UserRound className="size-3.5 shrink-0" aria-hidden />
           <span className="truncate">{deal.contact.full_name}</span>
+        </p>
+      ) : null}
+
+      {cardField && storedValue(cardField, deal.custom_data) !== null ? (
+        <p className="truncate text-xs text-muted-foreground">
+          {cardField.label}:{" "}
+          <span className="text-foreground">
+            <CustomValue field={cardField} data={deal.custom_data} currency={currency} compact />
+          </span>
         </p>
       ) : null}
 

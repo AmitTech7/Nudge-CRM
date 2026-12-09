@@ -12,7 +12,23 @@ export const manualTypes = [
 export type ManualType = (typeof manualTypes)[number]["value"];
 
 /** Entries written by database triggers — never edited by people. */
-export const systemTypes = ["deal_created", "stage_changed", "task_completed", "deal_deleted"] as const;
+export const systemTypes = [
+  "deal_created",
+  "stage_changed",
+  "task_completed",
+  "deal_deleted",
+  "booking_scheduled",
+  "booking_rescheduled",
+  "booking_done",
+  "booking_cancelled",
+  "booking_no_show",
+  "quote_sent",
+  "quote_accepted",
+  "quote_declined",
+  "payment_received",
+  "document_uploaded",
+  "lead_captured",
+] as const;
 export type SystemType = (typeof systemTypes)[number];
 export type ActivityType = ManualType | SystemType;
 
@@ -35,7 +51,7 @@ export const activitySchema = z.object({
    * Which of the contact's deals it's about. "" = general (no deal).
    * Left out when the form has no deal picker (e.g. adding on a deal page) = keep as is.
    */
-  dealId: z.union([z.literal(""), idSchema], { error: "Pick one of this contact's deals" }).optional(),
+  dealId: z.union([z.literal(""), idSchema], { error: "Pick one from the list" }).optional(),
 });
 
 export type ActivityInput = z.infer<typeof activitySchema>;
@@ -64,6 +80,6 @@ export const dealFilterParam = (f: DealFilter) => (f.kind === "general" ? "gener
 /** What a new entry is about: a contact, a deal (its contact is filled in by the database), or both. */
 export const activityLinkSchema = z
   .object({ contactId: idSchema.optional(), dealId: idSchema.optional() })
-  .refine((l) => Boolean(l.contactId || l.dealId), { error: "Pick a contact or deal" });
+  .refine((l) => Boolean(l.contactId || l.dealId), { error: "Pick who or what it's about" });
 
 export type ActivityLink = z.infer<typeof activityLinkSchema>;

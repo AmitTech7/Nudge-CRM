@@ -1,30 +1,42 @@
 "use client";
 
-import { Controller, useForm } from "react-hook-form";
+import { useMemo } from "react";
+import { Controller, useForm, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import { Field, RequiredLegend } from "@/components/shared/field";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { formBehavior } from "@/lib/forms";
-import { OptionSelect, type Option } from "@/components/shared/option-select";
+import { useWords } from "@/components/shared/words-provider";
+import { OptionSelect } from "@/components/shared/option-select";
 import { TagInput } from "@/components/shared/tag-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { createCompany, updateCompany } from "../actions";
 import { companySchema, emptyCompany, type CompanyInput } from "../schemas";
+import { useRegionAction } from "@/components/shared/pending/pending-region";
+import { CustomFieldInputs } from "@/features/custom-fields/components/custom-field-inputs";
+import { customDataToForm, withCustomFields } from "@/features/custom-fields/schemas";
+import type { CompanyFormOptions } from "../options";
 
 export function CompanyForm({
   companyId,
   defaultValues = emptyCompany,
-  ownerOptions,
+  options,
   onDone,
 }: {
   companyId?: string;
   defaultValues?: CompanyInput;
-  ownerOptions: Option[];
+  options: CompanyFormOptions;
   onDone: () => void;
 }) {
+  const w = useWords();
+  const initialCustom = useMemo(
+    () => defaultValues.custom ?? customDataToForm(options.customFields, undefined),
+    [defaultValues.custom, options.customFields]
+  );
+  const schema = useMemo(() => withCustomFields(companySchema, options.customFields, initialCustom), [options.customFields, initialCustom]);
   const {
     register,
     control,
@@ -32,15 +44,17 @@ export function CompanyForm({
     setError,
     formState: { errors, isSubmitting },
   } = useForm<CompanyInput>({
-    resolver: zodResolver(companySchema),
+    resolver: zodResolver(schema),
     ...formBehavior,
-    defaultValues,
+    defaultValues: { ...defaultValues, custom: initialCustom },
   });
 
+  const run = useRegionAction();
   const onSubmit = async (values: CompanyInput) => {
-    const result = companyId ? await updateCompany(companyId, values) : await createCompany(values);
+    // Saving refreshes the section this form belongs to (it shows its skeleton meanwhile).
+    const result = await run(async () => (companyId ? await updateCompany(companyId, values) : await createCompany(values)));
     for (const [name, msgs] of Object.entries(result.fieldErrors ?? {})) {
-      if (msgs?.[0]) setError(name as keyof CompanyInput, { message: msgs[0] });
+      if (msgs?.[0]) setError(name as Path<CompanyInput>, { message: msgs[0] });
     }
     if (!result.ok) return void toast.error(result.message);
     toast.success(result.message);
@@ -52,7 +66,7 @@ export function CompanyForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4">
       <RequiredLegend />
-      <Field id="name" label="Company name" required error={errors.name?.message}>
+      <Field id="name" label={`${w.company.one} name`} required error={errors.name?.message}>
         <Input id="name" className="h-10" placeholder="Northwind Traders" aria-invalid={!!errors.name} aria-describedby={err("name")} {...register("name")} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -88,7 +102,7 @@ export function CompanyForm({
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
-              options={ownerOptions}
+              options={options.owners}
               noneLabel="Unassigned"
               placeholder="Choose an owner"
             />
@@ -96,7 +110,9 @@ export function CompanyForm({
         />
       </Field>
 
-      <SubmitButton pending={isSubmitting}>{companyId ? "Save changes" : "Add company"}</SubmitButton>
+      <CustomFieldInputs fields={options.customFields} control={control} errors={errors.custom} initial={initialCustom} currency={options.currency} />
+
+      <SubmitButton pending={isSubmitting}>{companyId ? "Save changes" : `Add ${w.company.oneLower}`}</SubmitButton>
     </form>
   );
 }

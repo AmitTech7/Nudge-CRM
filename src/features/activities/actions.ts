@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { friendlyDbError, idSchema } from "@/lib/validation";
 import { getOrgContext } from "@/features/organizations/queries";
 import type { ActionResult } from "@/types";
+import type { Words } from "@/lib/labels";
 import { activityLinkSchema, activitySchema, isManualType, manualTypeInfo, type ActivityInput } from "./schemas";
 
 const INVALID = "Please fix the highlighted fields.";
@@ -29,10 +30,10 @@ function revalidateTimeline(row: { contact_id: string | null; deal_id: string | 
   if (previousDealId && previousDealId !== row.deal_id) revalidatePath(`/deals/${previousDealId}`);
 }
 
-function activityDbError(error: { code?: string; message?: string }, fallback: string): ActionResult<never> {
-  if (error.code === "23503") return { ok: false, message: "That contact or deal no longer exists. Refresh the page." };
+function activityDbError(error: { code?: string; message?: string }, fallback: string, w: Words): ActionResult<never> {
+  if (error.code === "23503") return { ok: false, message: `That ${w.contact.oneLower} or ${w.deal.oneLower} no longer exists. Refresh the page.` };
   if (error.code === "23514" && error.message?.includes("another contact")) {
-    return { ok: false, message: INVALID, fieldErrors: { dealId: ["That deal belongs to another contact"] } };
+    return { ok: false, message: INVALID, fieldErrors: { dealId: [`That ${w.deal.oneLower} belongs to another ${w.contact.oneLower}`] } };
   }
   if (error.code === "42501") return { ok: false, message: notAllowed("update", "activities") };
   return { ok: false, message: friendlyDbError(error, fallback) };
@@ -48,7 +49,7 @@ const toRow = (a: ActivityInput) => ({
 export async function addActivity(link: unknown, input: unknown): Promise<ActionResult> {
   const target = activityLinkSchema.safeParse(link);
   const parsed = activitySchema.safeParse(input);
-  if (!target.success) return { ok: false, message: "Pick a contact or deal." };
+  if (!target.success) return { ok: false, message: "Pick who or what it's about." };
   if (!parsed.success) return { ok: false, message: INVALID, fieldErrors: z.flattenError(parsed.error).fieldErrors };
   if (parsed.data.occurredAt && inFuture(parsed.data.occurredAt)) return futureError;
 
@@ -68,14 +69,14 @@ export async function addActivity(link: unknown, input: unknown): Promise<Action
     })
     .select("contact_id, deal_id")
     .single();
-  if (error) return activityDbError(error, "Couldn't save it. Try again.");
+  if (error) return activityDbError(error, "Couldn't save it. Try again.", ctx.words);
 
   revalidateTimeline(data);
   return { ok: true, message: parsed.data.type === "note" ? "Note added" : `${manualTypeInfo(parsed.data.type).label} logged` };
 }
 
 type Owned =
-  | { ok: true; supabase: Awaited<ReturnType<typeof createClient>>; organizationId: string; id: string; dealId: string | null }
+  | { ok: true; supabase: Awaited<ReturnType<typeof createClient>>; organizationId: string; id: string; dealId: string | null; words: Words }
   | { ok: false; result: ActionResult<never> };
 
 const refuse = (message: string): Owned => ({ ok: false, result: { ok: false, message } });
@@ -100,7 +101,7 @@ async function loadOwned(id: unknown, action: "update" | "delete"): Promise<Owne
   if (!canChangeOwn(ctx.role, action, "activities", entry.created_by === ctx.userId)) {
     return refuse(notAllowed(action, "activities"));
   }
-  return { ok: true, supabase, organizationId: ctx.organizationId, id: entry.id, dealId: entry.deal_id };
+  return { ok: true, supabase, organizationId: ctx.organizationId, id: entry.id, dealId: entry.deal_id, words: ctx.words };
 }
 
 export async function updateActivity(id: unknown, input: unknown): Promise<ActionResult> {
@@ -117,7 +118,7 @@ export async function updateActivity(id: unknown, input: unknown): Promise<Actio
     .eq("id", owned.id)
     .eq("organization_id", owned.organizationId)
     .select("contact_id, deal_id");
-  if (error) return activityDbError(error, "Couldn't save it. Try again.");
+  if (error) return activityDbError(error, "Couldn't save it. Try again.", owned.words);
   if (!data.length) return { ok: false, message: NOT_FOUND };
 
   revalidateTimeline(data[0], owned.dealId);
@@ -134,7 +135,7 @@ export async function deleteActivity(id: unknown): Promise<ActionResult> {
     .eq("id", owned.id)
     .eq("organization_id", owned.organizationId)
     .select("contact_id, deal_id");
-  if (error) return activityDbError(error, "Couldn't delete it. Try again.");
+  if (error) return activityDbError(error, "Couldn't delete it. Try again.", owned.words);
   if (!data.length) return { ok: false, message: NOT_FOUND };
 
   revalidateTimeline(data[0]);

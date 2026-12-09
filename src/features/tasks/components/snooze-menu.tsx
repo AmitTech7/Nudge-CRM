@@ -1,8 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
 import { AlarmClock } from "lucide-react";
 import { toast } from "sonner";
+import { usePendingRegion } from "@/components/shared/pending/pending-region";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,7 +17,7 @@ import { snoozeOptions } from "../schemas";
 
 /** "Snooze" menu: push a task to tomorrow, 3 days or next week. */
 export function SnoozeMenu({ taskId, title, variant = "icon" }: { taskId: string; title: string; variant?: "icon" | "button" }) {
-  const [pending, startTransition] = useTransition();
+  const { isPending: pending, startTransition } = usePendingRegion();
   const snooze = (days: number) =>
     startTransition(async () => {
       const result = await snoozeTask(taskId, days);

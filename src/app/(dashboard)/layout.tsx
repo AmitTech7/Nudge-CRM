@@ -8,9 +8,11 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { TimezoneCookie } from "@/components/shared/timezone-cookie";
 import { UserMenu } from "@/features/auth/components/user-menu";
 import { OrgTheme } from "@/features/organizations/components/org-theme";
-import { requireOrganization } from "@/features/organizations/queries";
+import { getWords, requireOrganization } from "@/features/organizations/queries";
+import { WordsProvider } from "@/components/shared/words-provider";
+import { listMyBookingsToday } from "@/features/bookings/queries";
 import { countTasks } from "@/features/tasks/queries";
-import { getUserToday } from "@/lib/user-today";
+import { getUserTimeZone, getUserToday } from "@/lib/user-today";
 
 /** App shell for every signed-in page: sidebar (md+), top bar, content. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -40,46 +42,68 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-svh">
-      {/* Workspace brand colours (per organization) */}
-      <Suspense fallback={null}>
-        <OrgTheme />
-      </Suspense>
-      <TimezoneCookie />
-      <Suspense fallback={<AppSidebar defaultCollapsed={false} {...sidebar} />}>
-        <SidebarFromCookie {...sidebar} />
-      </Suspense>
+    // The workspace's words ("Client" instead of "Contact") for every Client Component in the app.
+    <Suspense fallback={null}>
+      <WordsScope>
+        <div className="flex min-h-svh">
+          {/* Workspace brand colours (per organization) */}
+          <Suspense fallback={null}>
+            <OrgTheme />
+          </Suspense>
+          <TimezoneCookie />
+          <Suspense fallback={<AppSidebar defaultCollapsed={false} {...sidebar} />}>
+            <SidebarFromCookie {...sidebar} />
+          </Suspense>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur">
-          <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
-            <div className="flex min-w-0 items-center gap-2 md:hidden">
-              <Suspense fallback={<MobileNav brand={brand()} />}>
-                <NavWithBadges mobile brand={brand()} />
-              </Suspense>
-              {brand()}
-            </div>
-            <div className="hidden md:block" />
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <Suspense fallback={<div className="h-10 w-32 animate-pulse rounded-full bg-muted" />}>
-                <ProfileMenu />
-              </Suspense>
-            </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur">
+              <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
+                <div className="flex min-w-0 items-center gap-2 md:hidden">
+                  <Suspense fallback={<MobileNav brand={brand()} />}>
+                    <NavWithBadges mobile brand={brand()} />
+                  </Suspense>
+                  {brand()}
+                </div>
+                <div className="hidden md:block" />
+                <div className="flex items-center gap-2">
+                  <ThemeToggle />
+                  <Suspense fallback={<div className="h-10 w-32 animate-pulse rounded-full bg-muted" />}>
+                    <ProfileMenu />
+                  </Suspense>
+                </div>
+              </div>
+            </header>
+            <main className="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
           </div>
-        </header>
-        <main className="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
-      </div>
-    </div>
+        </div>
+      </WordsScope>
+    </Suspense>
   );
 }
 
-/** Live nav counts — "Tasks": my overdue + due-today tasks. Cached per request (desktop + mobile nav share it). */
+/**
+ * Starts loading the words without waiting for them (it reads the session, so it sits inside <Suspense>);
+ * each Client Component that needs them waits behind its own boundary.
+ */
+function WordsScope({ children }: { children: React.ReactNode }) {
+  return <WordsProvider words={getWords()}>{children}</WordsProvider>;
+}
+
+/**
+ * Live nav counts — "Tasks": my overdue + due-today tasks; "Calendar": my bookings still to go today.
+ * Cached per request (desktop + mobile nav share it).
+ */
 const loadNavBadges = cache(async (): Promise<Record<string, NavBadge>> => {
-  const [{ user, organization }, today] = await Promise.all([requireOrganization(), getUserToday()]);
-  const counts = await countTasks({ organizationId: organization.id, userId: user.id, today }, { assignee: "", q: "" });
+  const [{ user, organization }, today, timeZone] = await Promise.all([requireOrganization(), getUserToday(), getUserTimeZone()]);
+  const scope = { organizationId: organization.id, userId: user.id, today };
+  const [counts, bookings] = await Promise.all([
+    countTasks(scope, { assignee: "", q: "" }),
+    listMyBookingsToday({ ...scope, timeZone }),
+  ]);
   const due = counts.overdue + counts.today;
+  const toGo = bookings.filter((b) => b.status === "scheduled").length;
   return {
+    "/calendar": { count: toGo, label: `${toGo} booking${toGo === 1 ? "" : "s"} today` },
     "/tasks": {
       count: due,
       urgent: counts.overdue > 0,

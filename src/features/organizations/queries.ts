@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser, type CurrentUser } from "@/features/auth/get-current-user";
 import type { MemberRole } from "@/types";
+import { parseLabels, wordsFrom, type Labels, type Words } from "@/lib/labels";
 
 export type Membership = {
   role: MemberRole;
@@ -16,6 +17,10 @@ export type Membership = {
     logoPath: string | null;
     /** ISO 4217 code used to show deal values. */
     currency: string;
+    /** Digits added to local phone numbers for WhatsApp links (e.g. "91"), or null. */
+    whatsappCountryCode: string | null;
+    /** "Words we use": the workspace's names for contacts, companies and deals. */
+    labels: Labels;
   };
 };
 
@@ -27,7 +32,7 @@ export async function getCurrentMembership(userId: string): Promise<Membership |
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("members")
-    .select("role, organization:organizations(id, name, industry, theme_preset, theme_color, logo_path, currency)")
+    .select("role, organization:organizations(id, name, industry, theme_preset, theme_color, logo_path, currency, whatsapp_country_code, labels)")
     .eq("user_id", userId)
     .order("created_at", { ascending: true })
     .limit(1)
@@ -47,11 +52,13 @@ export async function getCurrentMembership(userId: string): Promise<Membership |
       themeColor: org.theme_color,
       logoPath: org.logo_path,
       currency: org.currency,
+      whatsappCountryCode: org.whatsapp_country_code,
+      labels: parseLabels(org.labels),
     },
   };
 }
 
-export type OrgContext = { userId: string; organizationId: string; role: MemberRole };
+export type OrgContext = { userId: string; organizationId: string; role: MemberRole; words: Words };
 
 /**
  * For Server Actions: the verified user + their organization, or null.
@@ -65,7 +72,12 @@ export async function getOrgContext(): Promise<OrgContext | null> {
   if (!user) return null;
   const membership = await getCurrentMembership(user.id);
   if (!membership) return null;
-  return { userId: user.id, organizationId: membership.organization.id, role: membership.role };
+  return {
+    userId: user.id,
+    organizationId: membership.organization.id,
+    role: membership.role,
+    words: wordsFrom(membership.organization.labels),
+  };
 }
 
 export type OrgMember = { userId: string; role: MemberRole; name: string; email: string };
@@ -115,3 +127,9 @@ async function signedLogoUrl(path: string | null): Promise<string | null> {
   }
   return data.signedUrl;
 }
+
+/**
+ * The workspace's words ("Client" instead of "Contact", …) for Server Components.
+ * Reads cookies → call it inside a <Suspense> boundary. Client Components use `useWords()`.
+ */
+export const getWords = cache(async (): Promise<Words> => wordsFrom((await requireOrganization()).organization.labels));

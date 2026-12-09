@@ -3,19 +3,24 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, Handshake, LayoutDashboard, ListChecks, Settings, Users, type LucideIcon } from "lucide-react";
+import { Building2, CalendarDays, FileText, Handshake, LayoutDashboard, ListChecks, Settings, Users, type LucideIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import type { LabelEntity } from "@/lib/labels";
+import { useWords } from "./words-provider";
 import { useSidebar } from "./sidebar/sidebar-context";
 
-type NavItem = { href: string; label: string; icon: LucideIcon };
+/** `entity` items show the workspace's own word ("Clients" instead of "Contacts"). */
+type NavItem = { href: string; label: string; icon: LucideIcon; entity?: LabelEntity };
 
 export const appNavItems: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/contacts", label: "Contacts", icon: Users },
-  { href: "/companies", label: "Companies", icon: Building2 },
-  { href: "/deals", label: "Deals", icon: Handshake },
+  { href: "/contacts", label: "Contacts", icon: Users, entity: "contact" },
+  { href: "/companies", label: "Companies", icon: Building2, entity: "company" },
+  { href: "/deals", label: "Deals", icon: Handshake, entity: "deal" },
   { href: "/tasks", label: "Tasks", icon: ListChecks },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/quotes", label: "Quotes", icon: FileText },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -47,7 +52,8 @@ function NavLinks({ onNavigate, pathname, badges }: AppNavProps & { pathname: st
 
   return (
     <nav aria-label="Main" className="grid gap-1">
-      {appNavItems.map(({ href, label, icon: Icon }) => {
+      {appNavItems.map(({ href, label: defaultLabel, icon: Icon, entity }) => {
+        const label = <NavLabel label={defaultLabel} entity={entity} />;
         const active = pathname !== null && (pathname === href || pathname.startsWith(`${href}/`));
         const badge = badges?.[href];
         const showBadge = Boolean(badge && badge.count > 0);
@@ -102,4 +108,18 @@ function NavLinks({ onNavigate, pathname, badges }: AppNavProps & { pathname: st
       })}
     </nav>
   );
+}
+
+/** A renamable nav label streams in once the workspace's words load; a short placeholder until then. */
+function NavLabel({ label, entity }: { label: string; entity?: LabelEntity }) {
+  if (!entity) return label;
+  return (
+    <Suspense fallback={<span className="inline-block h-3 w-16 animate-pulse rounded bg-muted align-middle" aria-hidden />}>
+      <EntityLabel entity={entity} />
+    </Suspense>
+  );
+}
+
+function EntityLabel({ entity }: { entity: LabelEntity }) {
+  return useWords()[entity].many;
 }

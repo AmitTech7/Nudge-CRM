@@ -1,5 +1,6 @@
 "use client";
 
+import { useWords } from "@/components/shared/words-provider";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { formBehavior } from "@/lib/forms";
 import { createTask, updateTask } from "../actions";
 import type { TaskFormOptions } from "../options";
 import { taskPriorities, taskSchema, taskTypes, type TaskInput, type TaskPriority, type TaskType } from "../schemas";
+import { useRegionAction } from "@/components/shared/pending/pending-region";
 
 export function TaskForm({
   taskId,
@@ -25,6 +27,7 @@ export function TaskForm({
   options: TaskFormOptions;
   onDone: () => void;
 }) {
+  const w = useWords();
   const {
     register,
     control,
@@ -35,8 +38,10 @@ export function TaskForm({
     formState: { errors, isSubmitting },
   } = useForm<TaskInput>({ resolver: zodResolver(taskSchema), ...formBehavior, defaultValues });
 
+  const run = useRegionAction();
   const onSubmit = async (values: TaskInput) => {
-    const result = taskId ? await updateTask(taskId, values) : await createTask(values);
+    // Saving refreshes the section this form belongs to (it shows its skeleton meanwhile).
+    const result = await run(async () => (taskId ? await updateTask(taskId, values) : await createTask(values)));
     for (const [name, msgs] of Object.entries(result.fieldErrors ?? {})) {
       if (msgs?.[0]) setError(name as keyof TaskInput, { message: msgs[0] });
     }
@@ -128,7 +133,7 @@ export function TaskForm({
         />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="dealId" label="Deal" error={errors.dealId?.message}>
+        <Field id="dealId" label={w.deal.one} error={errors.dealId?.message}>
           <Controller
             control={control}
             name="dealId"
@@ -144,14 +149,14 @@ export function TaskForm({
                 }}
                 onBlur={field.onBlur}
                 options={options.deals}
-                noneLabel="No deal"
-                placeholder="Link to a deal"
+                noneLabel={`No ${w.deal.oneLower}`}
+                placeholder={`Link to ${w.deal.aOne}`}
                 describedBy={err("dealId")}
               />
             )}
           />
         </Field>
-        <Field id="contactId" label="Contact" error={errors.contactId?.message}>
+        <Field id="contactId" label={w.contact.one} error={errors.contactId?.message}>
           <Controller
             control={control}
             name="contactId"
@@ -162,8 +167,8 @@ export function TaskForm({
                 onChange={field.onChange}
                 onBlur={field.onBlur}
                 options={options.contacts}
-                noneLabel="No contact"
-                placeholder="Link to a contact"
+                noneLabel={`No ${w.contact.oneLower}`}
+                placeholder={`Link to ${w.contact.aOne}`}
                 describedBy={err("contactId")}
               />
             )}

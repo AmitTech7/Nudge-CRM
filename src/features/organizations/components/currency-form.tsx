@@ -10,6 +10,7 @@ import { OptionSelect } from "@/components/shared/option-select";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { currencyOptions, currencySchema, formatMoney, type CurrencyCode } from "@/lib/currencies";
 import { formBehavior } from "@/lib/forms";
+import { useWords } from "@/components/shared/words-provider";
 import { updateCurrencyAction } from "../actions";
 
 type CurrencyInput = z.infer<typeof currencySchema>;
@@ -26,6 +27,7 @@ export function CurrencyForm({ defaultValue }: { defaultValue: CurrencyCode }) {
     defaultValues: { currency: defaultValue },
   });
 
+  const w = useWords();
   const selected = useWatch({ control, name: "currency" });
 
   const onSubmit = async (values: CurrencyInput) => {
@@ -56,7 +58,7 @@ export function CurrencyForm({ defaultValue }: { defaultValue: CurrencyCode }) {
           )}
         />
         <p id="currency-example" className="text-xs text-muted-foreground">
-          Deal values will look like {formatMoney(12500, selected)}.
+          {w.deal.one} values will look like {formatMoney(12500, selected)}.
         </p>
       </Field>
       <SubmitButton pending={isSubmitting} className="w-fit px-6">Save currency</SubmitButton>

@@ -55,6 +55,16 @@ export const registerSchema = z
   })
   .refine((d) => d.password === d.confirmPassword, passwordsMatch);
 
+/** Sign-up from a team invite: no business details (they join the inviter's workspace). */
+export const memberRegisterSchema = z
+  .object({
+    fullName: z.string().trim().min(2, { error: "Enter your full name" }).max(80),
+    email: z.email({ error: "Enter a valid email address" }),
+    ...newPasswordFields,
+    acceptTerms: z.boolean().refine((v) => v, { error: "You must accept the terms" }),
+  })
+  .refine((d) => d.password === d.confirmPassword, passwordsMatch);
+
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().min(1, { error: "Enter your email address" }).pipe(
     z.email({ error: "Enter a valid email address" })
@@ -67,5 +77,6 @@ export const resetPasswordSchema = z
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type MemberRegisterInput = z.infer<typeof memberRegisterSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

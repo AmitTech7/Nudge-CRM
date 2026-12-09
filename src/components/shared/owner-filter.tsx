@@ -1,8 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { OptionSelect, type Option } from "@/components/shared/option-select";
+import { usePendingRegion } from "@/components/shared/pending/pending-region";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,7 +24,8 @@ export function OwnerFilter({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [pending, startTransition] = useTransition();
+  // Runs in the surrounding section's transition, so the section shows its skeleton meanwhile.
+  const { isPending: pending, startTransition } = usePendingRegion();
   const id = `${param}-filter`;
 
   const onChange = (value: string | null) => {

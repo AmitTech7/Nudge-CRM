@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/shared/pending/pending-link";
 import { cn } from "@/lib/utils";
 import { taskViews, type TaskView } from "../schemas";
 
@@ -26,7 +26,7 @@ export function TaskViewTabs({
         const active = value === current;
         const count = counts[value];
         return (
-          <Link
+          <PendingLink
             key={value}
             href={href(value)}
             aria-current={active ? "page" : undefined}
@@ -46,7 +46,7 @@ export function TaskViewTabs({
                 {count}
               </span>
             )}
-          </Link>
+          </PendingLink>
         );
       })}
     </nav>

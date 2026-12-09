@@ -7,6 +7,8 @@ import { listTasksFor } from "../queries";
 import type { TaskInput } from "../schemas";
 import { AddTaskButton } from "./task-actions";
 import { TasksTable } from "./tasks-table";
+import { PendingContent, PendingRegion } from "@/components/shared/pending/pending-region";
+import { TableSkeleton } from "@/components/shared/data-table/table-skeleton";
 
 /**
  * "Tasks" block on a deal or contact page: paginated table (`?tasksPage=`)
@@ -40,16 +42,20 @@ export async function TasksSection({
     permissions.canCreate ? <AddTaskButton options={options} defaults={defaults} label={label ?? "Add task"} variant={variant} /> : undefined;
 
   return (
-    <section className="space-y-4" aria-labelledby="tasks-section">
-      <SectionHeader id="tasks-section" title="Tasks" action={tasks.total ? add(undefined, "outline") : undefined} />
-      <TasksTable
-        rows={tasks.rows}
-        options={options}
-        permissions={permissions}
-        hideRelated={"dealId" in link}
-        pagination={{ pathname, params, page: tasks.page, total: tasks.total, pageParam: "tasksPage", noun: "tasks" }}
-        empty={<EmptyState icon={ListChecks} title="No tasks yet" description={emptyDescription} action={add("Add a task")} />}
-      />
-    </section>
+    <PendingRegion>
+      <section className="space-y-4" aria-labelledby="tasks-section">
+        <SectionHeader id="tasks-section" title="Tasks" action={tasks.total ? add(undefined, "outline") : undefined} />
+        <PendingContent fallback={<TableSkeleton rows={3} />}>
+          <TasksTable
+            rows={tasks.rows}
+            options={options}
+            permissions={permissions}
+            hideRelated={"dealId" in link}
+            pagination={{ pathname, params, page: tasks.page, total: tasks.total, pageParam: "tasksPage", noun: "tasks" }}
+            empty={<EmptyState icon={ListChecks} title="No tasks yet" description={emptyDescription} action={add("Add a task")} />}
+          />
+        </PendingContent>
+      </section>
+    </PendingRegion>
   );
 }

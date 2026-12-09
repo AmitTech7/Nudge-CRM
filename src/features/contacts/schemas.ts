@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { idSchema, optionalText, requiredEmail, requiredPhone, tagsSchema } from "@/lib/validation";
+import { customValuesSchema } from "@/features/custom-fields/schemas";
 
 export const contactSources = [
   { value: "website", label: "Website" },
@@ -25,6 +26,8 @@ export const contactSchema = z.object({
   source: z.enum(sourceIds).nullable(),
   tags: tagsSchema,
   ownerId: idSchema.nullable(),
+  /** Custom field values (checked against the workspace's fields in the form and the action). */
+  custom: customValuesSchema.optional(),
 });
 
 export type ContactInput = z.infer<typeof contactSchema>;

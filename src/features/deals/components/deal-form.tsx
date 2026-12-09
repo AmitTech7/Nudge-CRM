@@ -1,6 +1,7 @@
 "use client";
 
-import { Controller, useForm } from "react-hook-form";
+import { useMemo } from "react";
+import { Controller, useForm, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
@@ -10,9 +11,13 @@ import { SubmitButton } from "@/components/shared/submit-button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formBehavior } from "@/lib/forms";
+import { useWords } from "@/components/shared/words-provider";
 import { createDeal, updateDeal } from "../actions";
 import type { DealFormOptions } from "../options";
 import { dealSchema, emptyDeal, type DealInput } from "../schemas";
+import { useRegionAction } from "@/components/shared/pending/pending-region";
+import { CustomFieldInputs } from "@/features/custom-fields/components/custom-field-inputs";
+import { customDataToForm, withCustomFields } from "@/features/custom-fields/schemas";
 
 export function DealForm({
   dealId,
@@ -25,6 +30,11 @@ export function DealForm({
   options: DealFormOptions;
   onDone: () => void;
 }) {
+  const initialCustom = useMemo(
+    () => defaultValues.custom ?? customDataToForm(options.customFields, undefined),
+    [defaultValues.custom, options.customFields]
+  );
+  const schema = useMemo(() => withCustomFields(dealSchema, options.customFields, initialCustom), [options.customFields, initialCustom]);
   const {
     register,
     control,
@@ -33,12 +43,15 @@ export function DealForm({
     setValue,
     getValues,
     formState: { errors, isSubmitting },
-  } = useForm<DealInput>({ resolver: zodResolver(dealSchema), ...formBehavior, defaultValues });
+  } = useForm<DealInput>({ resolver: zodResolver(schema), ...formBehavior, defaultValues: { ...defaultValues, custom: initialCustom } });
 
+  const w = useWords();
+  const run = useRegionAction();
   const onSubmit = async (values: DealInput) => {
-    const result = dealId ? await updateDeal(dealId, values) : await createDeal(values);
+    // Saving refreshes the section this form belongs to (it shows its skeleton meanwhile).
+    const result = await run(async () => (dealId ? await updateDeal(dealId, values) : await createDeal(values)));
     for (const [name, msgs] of Object.entries(result.fieldErrors ?? {})) {
-      if (msgs?.[0]) setError(name as keyof DealInput, { message: msgs[0] });
+      if (msgs?.[0]) setError(name as Path<DealInput>, { message: msgs[0] });
     }
     if (!result.ok) return void toast.error(result.message);
     toast.success(result.message);
@@ -50,7 +63,7 @@ export function DealForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4">
       <RequiredLegend />
-      <Field id="title" label="Deal name" required error={errors.title?.message}>
+      <Field id="title" label={`${w.deal.one} name`} required error={errors.title?.message}>
         <Input
           id="title"
           className="h-10"
@@ -62,7 +75,7 @@ export function DealForm({
         />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="contactId" label="Contact" required error={errors.contactId?.message}>
+        <Field id="contactId" label={w.contact.one} required error={errors.contactId?.message}>
           <Controller
             control={control}
             name="contactId"
@@ -78,14 +91,14 @@ export function DealForm({
                 }}
                 onBlur={field.onBlur}
                 options={options.contacts}
-                placeholder="Who is this deal for?"
+                placeholder={`Who is this ${w.deal.oneLower} for?`}
                 invalid={!!errors.contactId}
                 describedBy={err("contactId")}
               />
             )}
           />
         </Field>
-        <Field id="companyId" label="Company" error={errors.companyId?.message}>
+        <Field id="companyId" label={w.company.one} error={errors.companyId?.message}>
           <Controller
             control={control}
             name="companyId"
@@ -96,8 +109,8 @@ export function DealForm({
                 onChange={field.onChange}
                 onBlur={field.onBlur}
                 options={options.companies}
-                noneLabel="No company"
-                placeholder="Choose a company"
+                noneLabel={`No ${w.company.oneLower}`}
+                placeholder={`Choose ${w.company.aOne}`}
                 describedBy={err("companyId")}
               />
             )}
@@ -167,7 +180,7 @@ export function DealForm({
           />
         </Field>
       </div>
-      <Field id="notes" label="About this deal" error={errors.notes?.message}>
+      <Field id="notes" label={`About this ${w.deal.oneLower}`} error={errors.notes?.message}>
         <Textarea
           id="notes"
           rows={4}
@@ -178,7 +191,9 @@ export function DealForm({
         />
       </Field>
 
-      <SubmitButton pending={isSubmitting}>{dealId ? "Save changes" : "Add deal"}</SubmitButton>
+      <CustomFieldInputs fields={options.customFields} control={control} errors={errors.custom} initial={initialCustom} currency={options.currency} />
+
+      <SubmitButton pending={isSubmitting}>{dealId ? "Save changes" : `Add ${w.deal.oneLower}`}</SubmitButton>
     </form>
   );
 }

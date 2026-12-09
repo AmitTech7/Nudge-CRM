@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/types";
 import { revalidatePath } from "next/cache";
 import { currencySchema } from "@/lib/currencies";
+import { labelsSchema, labelsToStore } from "@/lib/labels";
 import { themeSchema } from "@/lib/themes";
 import { friendlyDbError } from "@/lib/validation";
 import { getCurrentMembership, getOrgContext, LOGO_BUCKET } from "./queries";
@@ -172,4 +173,34 @@ export async function updateCurrencyAction(input: unknown): Promise<ActionResult
 
   revalidatePath("/", "layout");
   return { ok: true, message: "Currency saved" };
+}
+
+/** Admins rename Contact / Company / Deal for the whole workspace ("Words we use"). */
+export async function updateLabelsAction(input: unknown): Promise<ActionResult> {
+  const parsed = labelsSchema.safeParse(input);
+  if (!parsed.success) {
+    // Nested paths ("contact.one") so the form can show each error under its own box.
+    const fieldErrors: Record<string, string[]> = {};
+    for (const issue of parsed.error.issues) (fieldErrors[issue.path.join(".")] ??= []).push(issue.message);
+    return { ok: false, message: "Please fix the highlighted fields.", fieldErrors };
+  }
+
+  const ctx = await getOrgContext();
+  if (!ctx) return { ok: false, message: "Your session expired. Please log in again.", redirectTo: "/login" };
+  if (!can(ctx.role, "update", "workspace")) return { ok: false, message: "Only admins can change these words." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("organizations")
+    .update({ labels: labelsToStore(parsed.data) })
+    .eq("id", ctx.organizationId)
+    .select("id");
+  if (error) {
+    console.error("updateLabelsAction: update failed", error);
+    return { ok: false, message: friendlyDbError(error, "Couldn't save the words. Try again.") };
+  }
+  if (!data.length) return { ok: false, message: "Only admins can change these words." };
+
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Words saved. Everyone in your workspace now sees them." };
 }

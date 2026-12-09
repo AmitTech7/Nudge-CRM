@@ -51,6 +51,19 @@ Tailwind only, shadcn primitives from `@/components/ui`, icons from `lucide-reac
 
 ## States
 - **Loading:** skeletons shaped like the final content (`animate-pulse rounded bg-muted`), inside `<Suspense>` or `loading.tsx`.
+- **Refreshing (required everywhere):** `loading.tsx` only covers the first load. When a section re-fetches on the same page (page 2, filter, tab, search, ‹ ›, or after add / edit / delete / mark done), it must show its skeleton:
+  ```tsx
+  <PendingRegion>                                   {/* section + its controls */}
+    <SectionHeader title="Tasks" action={<AddTaskButton … />} />
+    <PendingContent fallback={<TableSkeleton rows={3} />}>
+      <TasksTable … />                              {/* pagination, row actions inside */}
+    </PendingContent>
+  </PendingRegion>
+  ```
+  - Navigation inside a region: `<PendingLink href=…>`. Mutations: `const run = useRegionAction(); await run(() => action(...))`. URL filters: `usePendingRegion().startTransition`.
+  - The content stays mounted (hidden) while pending, so an open edit sheet keeps its values if the server returns field errors.
+  - Skeletons: `TableSkeleton`, `TimelineSkeleton`, `CardListSkeleton`, `DetailsSkeleton`, `BoardColumnsSkeleton`, calendar grid skeletons — reuse, or add one the same size as the section.
+  - Exception: drag-and-drop / reorder stay optimistic (no skeleton).
 - **Empty:** icon in a tinted circle + short title + one sentence + primary action ("No contacts yet — Add your first contact or import a CSV"). Distinguish "nothing yet" from "no results for this filter" (offer "Clear filters").
 - **Error:** friendly message, no stack traces, "Try again" button (`error.tsx` calling `retry()` — Next 16 renamed `reset`).
 - **Success:** toast; avoid full-page success screens except for flows like "check your inbox".

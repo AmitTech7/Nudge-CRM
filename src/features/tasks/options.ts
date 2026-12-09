@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Option } from "@/components/shared/option-select";
 import { loadOwnerOptions } from "@/features/contacts/options";
 import { listContactOptions } from "@/features/contacts/queries";
@@ -14,8 +15,8 @@ export type TaskFormOptions = {
   today: string;
 };
 
-/** Pickers for the task form, loaded in parallel. */
-export async function loadTaskFormOptions(organizationId: string, currentUserId: string, today: string): Promise<TaskFormOptions> {
+/** Pickers for the task form, loaded in parallel. Cached per request (the booking form uses the same). */
+export const loadTaskFormOptions = cache(async (organizationId: string, currentUserId: string, today: string): Promise<TaskFormOptions> => {
   const [owners, contacts, deals] = await Promise.all([
     loadOwnerOptions(organizationId),
     listContactOptions(organizationId),
@@ -29,4 +30,4 @@ export async function loadTaskFormOptions(organizationId: string, currentUserId:
     currentUserId,
     today,
   };
-}
+});

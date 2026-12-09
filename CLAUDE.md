@@ -44,6 +44,11 @@ supabase/migrations/     versioned SQL — the only way to change the schema
   - Duplicate-value DB errors map to field errors via `dbErrorToResult` (`src/lib/validation.ts`).
 - Mutations go through Server Actions returning `ActionResult` (`src/types`). Re-check auth + organization inside every action.
 - Handle loading, empty and error states for every data view.
+- **Refresh feedback (every screen, no exceptions):** whenever a section fetches new data — paging, filters, tabs, search, ‹ ›, or after add / edit / delete / status changes — that section shows its skeleton until the fresh data is on screen.
+  - Wrap each data section *and its controls* in `<PendingRegion>`, and the data part in `<PendingContent fallback={<…Skeleton />}>` (`src/components/shared/pending/`).
+  - Same-page navigation uses `<PendingLink>` (not `next/link`); mutations run through `useRegionAction()` (forms: `const result = await run(async () => …)`); URL filters use `usePendingRegion()`.
+  - Shared `Pagination`, `OwnerFilter`, `SearchInput`, `EntityActions`, tag links and all list forms already do this — new sections just add the region + skeleton.
+  - Only exception: drag-and-drop and reordering stay instant (optimistic).
 - **Reuse before you build.** Lists use the shared `DataTable` + `Pagination` (server-side, 10 per page); row actions use `EntityActions`/`CreateButton`; permissions come from `can()`/`permissionsFor()` in `src/lib/permissions.ts`. If a piece of UI appears twice, move it to `src/components/shared`.
 - Product copy: simple, friendly, action-oriented.
 
@@ -59,6 +64,12 @@ supabase/migrations/     versioned SQL — the only way to change the schema
 3. A feature is done only when it meets the plan's Definition of done (§9): real Supabase data, RLS tested with a second organization, loading/empty/error states, types + lint pass.
 4. When a feature is done, **tick its checkbox** in docs/PRODUCT_PLAN.md.
 5. Deferred integrations in docs/PRODUCT_PLAN.md are built only when I explicitly ask. Do not start them, suggest them, or ask about them unprompted. When I ask, read the steps in the plan, show me a short plan, then do the work and tick the item.
+
+## Git — the user commits, not Claude
+- **Never run `git commit`, `git push`, `git merge`, `git rebase`, `git tag`, `git stash`, `git reset` or any other command that changes git history or the remote — unless I explicitly ask for it in that message.**
+- Don't offer, suggest or remind me to commit. I commit when I choose.
+- A request like "commit this" covers that one commit only; it is not permission for later ones.
+- Read-only git is fine: `git status`, `git diff`, `git log`, `git show`.
 
 ## Project skills (.claude/skills)
 - `supabase-migrations` — writing schema migrations.

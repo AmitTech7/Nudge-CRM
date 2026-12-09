@@ -134,11 +134,12 @@ export async function deleteStage(id: unknown): Promise<ActionResult> {
     .from("deals")
     .select("id", { count: "exact", head: true })
     .eq("stage_id", stageId.data);
-  if (countError) return { ok: false, message: "Couldn't check this stage's deals. Try again." };
+  const w = ctx.words;
+  if (countError) return { ok: false, message: `Couldn't check this stage's ${w.deal.manyLower}. Try again.` };
   if (count) {
     return {
       ok: false,
-      message: `This stage still has ${count} ${count === 1 ? "deal" : "deals"}. Move ${count === 1 ? "it" : "them"} to another stage first.`,
+      message: `This stage still has ${count} ${count === 1 ? w.deal.oneLower : w.deal.manyLower}. Move ${count === 1 ? "it" : "them"} to another stage first.`,
     };
   }
 
@@ -149,7 +150,7 @@ export async function deleteStage(id: unknown): Promise<ActionResult> {
     .eq("organization_id", ctx.organizationId)
     .select("id");
   if (error) {
-    if (error.code === "23503") return { ok: false, message: "This stage still has deals. Move them to another stage first." };
+    if (error.code === "23503") return { ok: false, message: `This stage still has ${w.deal.manyLower}. Move them to another stage first.` };
     return { ok: false, message: friendlyDbError(error, "Couldn't delete the stage. Try again.") };
   }
   if (!data.length) return { ok: false, message: "Stage not found." };

@@ -13,9 +13,25 @@ export type ActivityMeta = {
   to?: string;
   kind?: string;
   taskTitle?: string;
+  bookingTitle?: string;
+  startsAt?: string;
+  fromStartsAt?: string;
+  quoteNumber?: number;
+  quoteTitle?: string;
+  /** Quote total or payment amount, in the workspace currency. */
+  amount?: number;
+  method?: string;
+  documentName?: string;
+  /** Lead form: the email / phone matched a contact that already existed. */
+  returning?: boolean;
 };
 
 const str = (o: Record<string, Json | undefined>, key: string) => (typeof o[key] === "string" ? (o[key] as string) : undefined);
+const num = (o: Record<string, Json | undefined>, key: string) => {
+  const v = o[key];
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : Number.NaN;
+  return Number.isFinite(n) ? n : undefined;
+};
 
 function toMeta(meta: Json): ActivityMeta {
   if (!meta || typeof meta !== "object" || Array.isArray(meta)) return {};
@@ -26,6 +42,15 @@ function toMeta(meta: Json): ActivityMeta {
     to: str(meta, "to"),
     kind: str(meta, "kind"),
     taskTitle: str(meta, "task_title"),
+    bookingTitle: str(meta, "booking_title"),
+    startsAt: str(meta, "starts_at"),
+    fromStartsAt: str(meta, "from_starts_at"),
+    quoteNumber: num(meta, "quote_number"),
+    quoteTitle: str(meta, "quote_title"),
+    amount: num(meta, "total") ?? num(meta, "amount"),
+    method: str(meta, "method"),
+    documentName: str(meta, "document_name"),
+    returning: meta.returning === true ? true : undefined,
   };
 }
 

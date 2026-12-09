@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/shared/pending/pending-link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { PAGE_SIZE } from "@/lib/list-params";
@@ -60,7 +60,7 @@ export function Pagination({ pathname, params, page, total, pageParam = "page", 
       </p>
       {pageCount > 1 ? (
         <div className="flex flex-wrap items-center gap-1">
-          <Link
+          <PendingLink
             href={href(current - 1)}
             aria-disabled={current <= 1}
             tabIndex={current <= 1 ? -1 : undefined}
@@ -68,12 +68,12 @@ export function Pagination({ pathname, params, page, total, pageParam = "page", 
             scroll={false}
           >
             <ChevronLeft /> Previous
-          </Link>
+          </PendingLink>
           {pageWindow(current, pageCount).map((p, i) =>
             p === null ? (
               <span key={`gap-${i}`} className="px-1 text-muted-foreground" aria-hidden>…</span>
             ) : (
-              <Link
+              <PendingLink
                 key={p}
                 href={href(p)}
                 aria-label={`Page ${p}`}
@@ -85,10 +85,10 @@ export function Pagination({ pathname, params, page, total, pageParam = "page", 
                 scroll={false}
               >
                 {p}
-              </Link>
+              </PendingLink>
             )
           )}
-          <Link
+          <PendingLink
             href={href(current + 1)}
             aria-disabled={current >= pageCount}
             tabIndex={current >= pageCount ? -1 : undefined}
@@ -96,7 +96,7 @@ export function Pagination({ pathname, params, page, total, pageParam = "page", 
             scroll={false}
           >
             Next <ChevronRight />
-          </Link>
+          </PendingLink>
         </div>
       ) : null}
     </nav>
