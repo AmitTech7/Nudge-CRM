@@ -1,5 +1,5 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
-import type { NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 /** Marks a session that came from a password-reset email (see /auth/callback and /reset-password). */
@@ -35,5 +35,36 @@ export async function exchangeAuthLink(request: NextRequest) {
     ok = !error;
   }
 
-  return { ok, next };
+  return { ok, next, type };
+}
+
+/**
+ * Exchange the link, then redirect: password resets to /reset-password (with the recovery marker),
+ * everything else to `?next=`. A failed reset goes back to /forgot-password with a friendly message.
+ */
+export async function finishAuthLink(request: NextRequest, { reset = false }: { reset?: boolean } = {}) {
+  const { ok, next, type } = await exchangeAuthLink(request);
+  const isReset = reset || type === "recovery" || next === "/reset-password";
+
+  const url = request.nextUrl.clone();
+  url.search = "";
+
+  if (!ok) {
+    url.pathname = isReset ? "/forgot-password" : "/login";
+    url.searchParams.set("error", isReset ? "link_expired" : "confirm_failed");
+    return NextResponse.redirect(url);
+  }
+
+  url.pathname = isReset ? "/reset-password" : next;
+  const response = NextResponse.redirect(url);
+  if (isReset) {
+    response.cookies.set(RECOVERY_COOKIE, "1", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: RECOVERY_COOKIE_MAX_AGE,
+    });
+  }
+  return response;
 }

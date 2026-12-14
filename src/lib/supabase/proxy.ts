@@ -38,6 +38,14 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
 
+  // Supabase sends an email link to the Site URL's home page when the requested return address isn't on
+  // its Redirect URLs list. Finish it on /auth/callback instead of showing the landing page.
+  if (pathname === "/" && (request.nextUrl.searchParams.has("code") || request.nextUrl.searchParams.has("token_hash"))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
+
   const redirectTo = (path: string, params?: Record<string, string>) => {
     const url = request.nextUrl.clone();
     url.pathname = path;

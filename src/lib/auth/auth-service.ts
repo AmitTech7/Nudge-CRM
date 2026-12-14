@@ -95,7 +95,9 @@ export const authService: AuthService = {
   async sendPasswordReset(email) {
     const supabase = await createClient(); // server client → PKCE verifier stored as a cookie in this browser
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${await siteOrigin()}/auth/callback?next=/reset-password`,
+      // No query string: the Reset Password email template adds ?token_hash=…&type=recovery
+      // (works in any browser); the default template adds ?code=… (same browser only). /auth/reset handles both.
+      redirectTo: `${await siteOrigin()}/auth/reset`,
     });
     if (!error) return { ok: true };
     const rateLimited = error.status === 429 || error.code === "over_email_send_rate_limit";

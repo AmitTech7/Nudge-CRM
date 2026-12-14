@@ -35,7 +35,8 @@ async function ExpiredLinkNotice({ searchParams }: { searchParams: SearchParams 
     <div role="alert" className="flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm">
       <Clock className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
       <p>
-        That reset link has expired or was already used. Enter your email below to get a new one.
+        That reset link has expired, was already used, or was opened in a different browser from the one you asked
+        in. Enter your email below to get a new one, and open it on this device.
       </p>
     </div>
   );
